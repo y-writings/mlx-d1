@@ -1,7 +1,7 @@
 """The decision backend interface.
 
 ``system_one`` answers one state. ``system_one_batch`` answers several states
-in one model call. Implementations must not run those calls concurrently with
+in request order. Implementations must not run those calls concurrently with
 themselves; the HTTP service also holds a gate around every call.
 """
 

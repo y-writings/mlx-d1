@@ -44,6 +44,57 @@ curl -s http://127.0.0.1:8091/v1/systemone \
 
 `GET /health` reports whether the MLX weights are resident.
 
+## Run d1 and Clef 2 together
+
+Each server selects one backend. The optional `clef` backend runs
+[Cloudflare Clef 2](https://huggingface.co/Cloudflare/clef-2) on text and JSON
+using a local [mlx-node](https://github.com/mlx-node/mlx-node) worker.
+It leaves the d1 Python environment unchanged. The native Mac run is still
+unverified. See the [runtime review and smoke test](docs/clef.md).
+
+On Apple Silicon, build the reviewed revision with Node.js 22.19+, Rust
+1.89+, Yarn and the macOS 26.2 SDK. Use a trusted checkout. The worker
+executes its compiled code. The example downloads the approximately 51 GB
+UD-Q6_K build explicitly. Allow memory for both models and inference.
+
+```bash
+uv sync --locked --extra mlx
+git clone https://github.com/mlx-node/mlx-node.git "$HOME/mlx-node"
+(
+  cd "$HOME/mlx-node" &&
+  git checkout cab8db595487dc8290579654776e5de843ff855c &&
+  git submodule update --init --recursive &&
+  yarn install --immutable && yarn build
+)
+.venv/bin/hf download Brooooooklyn/Clef-2-GGUF \
+  --include '*UD-Q6_K-*.gguf' --include 'mmproj-BF16.gguf' --include 'joint_head*' \
+  --include 'tiktoken.model' --include '*.json' --local-dir "$HOME/models/clef-2"
+```
+
+Start d1 in one terminal from the mlx-d1 directory.
+
+```bash
+uv run --no-sync mlx-d1 serve --backend mlx --model LiquidAI/d1-2B-MLX-8bit --port 8091
+```
+
+Start Clef 2 in a second terminal from the same directory.
+
+```bash
+uv run --no-sync mlx-d1 serve --backend clef --port 8092 \
+  --clef-runtime "$HOME/mlx-node" --model "$HOME/models/clef-2"
+```
+
+Check that both servers report the expected backend and `model_loaded: true`.
+
+```bash
+curl -fsS http://127.0.0.1:8091/health
+curl -fsS http://127.0.0.1:8092/health
+```
+
+Clef 2 accepts up to 64 questions per state, limited to `noul`, single
+`choice` and `score`. It rejects images, including on `/v1/compare`.
+Batches run sequentially, so comparison takes two consecutive passes.
+
 ## Documentation
 
 | Topic                                                              | Page                                   |

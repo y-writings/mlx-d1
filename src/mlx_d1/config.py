@@ -19,6 +19,7 @@ _SCALAR_KEYS = (
     "host",
     "port",
     "backend",
+    "clef_runtime",
     "score_readout",
     "set_size",
     "max_image_bytes",
@@ -65,6 +66,7 @@ class Settings:
     max_batch: int = 32
     presets: dict[str, Preset] = field(default_factory=dict)
     allow_download: bool = False
+    clef_runtime: Path | None = None
 
 
 def load_settings(
@@ -108,6 +110,7 @@ def _defaults() -> dict[str, Any]:
         "host": "127.0.0.1",
         "port": 8091,
         "backend": "mlx",
+        "clef_runtime": None,
         "allowed_image_dirs": [],
         "score_readout": "median",
         "set_size": None,
@@ -151,6 +154,7 @@ def _apply_env(values: dict[str, Any], environ: Mapping[str, str]) -> None:
         "MLX_D1_MODEL": "model",
         "MLX_D1_HOST": "host",
         "MLX_D1_BACKEND": "backend",
+        "MLX_D1_CLEF_RUNTIME": "clef_runtime",
         "MLX_D1_SCORE_READOUT": "score_readout",
     }
     for env_name, key in string_keys.items():
@@ -228,8 +232,13 @@ def _parse_int_env(name: str, raw: str) -> int:
 
 def _finalize(values: dict[str, Any]) -> Settings:
     backend = values["backend"]
-    if backend not in {"mlx", "fake"}:
-        raise ConfigError("backend must be 'mlx' or 'fake'")
+    if backend not in {"mlx", "clef", "fake"}:
+        raise ConfigError("backend must be 'mlx', 'clef' or 'fake'")
+    runtime = values["clef_runtime"]
+    if runtime is not None and (not isinstance(runtime, (str, Path)) or not str(runtime).strip()):
+        raise ConfigError("clef_runtime must be a non-empty path")
+    if backend == "clef" and runtime is None:
+        raise ConfigError("Clef 2 requires --clef-runtime pointing to a built mlx-node checkout")
     readout = values["score_readout"]
     if readout not in {"median", "mean", "argmax"}:
         raise ConfigError("score_readout must be median, mean, or argmax")
@@ -275,6 +284,7 @@ def _finalize(values: dict[str, Any]) -> Settings:
         host=host.strip(),
         port=port,
         backend=backend,
+        clef_runtime=Path(runtime) if runtime is not None else None,
         allowed_image_dirs=tuple(paths),
         score_readout=readout,
         set_size=set_size,

@@ -21,7 +21,8 @@ A `mlx-d1.toml` in the working directory is used when you do not pass
 | Model id or directory     | `--model`                  | `MLX_D1_MODEL`              |
 | Bind address              | `--host`                   | `MLX_D1_HOST`               |
 | Port                      | `--port`                   | `MLX_D1_PORT`               |
-| Backend `mlx` or `fake`   | `--backend`                | `MLX_D1_BACKEND`            |
+| Backend `mlx`, `clef`, `fake`| `--backend`                | `MLX_D1_BACKEND`            |
+| Clef runtime directory    | `--clef-runtime`           | `MLX_D1_CLEF_RUNTIME`       |
 | Score readout             | `--score-readout`          | `MLX_D1_SCORE_READOUT`      |
 | Allowed image directories | `--allow-dir` (repeatable) | `MLX_D1_ALLOWED_IMAGE_DIRS` |
 | Config file path          | `--config`                 | `MLX_D1_CONFIG`             |
@@ -34,6 +35,13 @@ macOS). See [Images](images.md).
 keeps the model default. There is no flag for it.
 
 `score_readout` is `median` (default), `mean`, or `argmax`.
+
+## Clef 2
+
+Set `backend = "clef"`, `clef_runtime` to a built mlx-node checkout, and
+`model` to a local Clef 2 checkpoint directory. This backend only opens
+local files. The download settings below apply to d1. See the
+[setup instructions](../README.md#run-d1-and-clef-2-together).
 
 ## Where the weights come from
 

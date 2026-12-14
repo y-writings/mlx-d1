@@ -1,5 +1,8 @@
 # HTTP API
 
+The examples cover d1. For the text-only Clef 2 subset, probability keys
+and sequential batching, see [Clef 2](clef.md).
+
 `POST /v1/systemone` follows llama.cpp
 (`/v1/systemone` on the [d1-2B GGUF card](https://huggingface.co/LiquidAI/d1-2B-GGUF)):
 `state`, `images`, and `questions`. A client can point the same body at
