@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="mlx-d1", description="Resident decision server for LiquidAI d1."
+        prog="mlx-d1", description="Resident decision server for LiquidAI d1 and Cloudflare Clef 2."
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -44,8 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", help="Bind address (default 127.0.0.1)")
     serve.add_argument("--port", type=int, help="Bind port (default 8091)")
     serve.add_argument(
-        "--backend", choices=("mlx", "fake"), help="mlx loads weights; fake answers without them"
+        "--backend",
+        choices=("mlx", "clef", "fake"),
+        help="mlx for d1, clef for text-only Clef 2, fake for tests",
     )
+    serve.add_argument("--clef-runtime", type=Path, help="Built mlx-node checkout for Clef 2")
     serve.add_argument("--score-readout", choices=("median", "mean", "argmax"))
     serve.add_argument(
         "--allow-dir", action="append", help="Allow image paths under this directory (repeatable)"
@@ -182,6 +185,8 @@ def _serve_overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides["port"] = args.port
     if args.backend:
         overrides["backend"] = args.backend
+    if args.clef_runtime is not None:
+        overrides["clef_runtime"] = args.clef_runtime
     if args.score_readout:
         overrides["score_readout"] = args.score_readout
     if args.allow_dir is not None:

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from mlx_d1.backends.base import DecisionBackend
+from mlx_d1.backends.clef import MAX_QUESTIONS as CLEF_MAX_QUESTIONS
+from mlx_d1.backends.clef import check_clef_request
 from mlx_d1.compare import build_calls, merge_criteria, normalize_criteria
 from mlx_d1.config import Settings
 from mlx_d1.errors import ImageError, QuestionError, RequestError
@@ -134,12 +136,17 @@ class JudgeService:
         started = time.perf_counter()
         try:
             normalized = normalize_criteria(criteria)
-            if len(normalized) > self.settings.max_questions:
-                raise QuestionError(f"at most {self.settings.max_questions} criteria are allowed")
+            limit = self.settings.max_questions
+            if self.backend.name == "clef":
+                limit = min(limit, CLEF_MAX_QUESTIONS)
+            if len(normalized) > limit:
+                raise QuestionError(f"at most {limit} criteria are allowed")
             a_text = _clean_text(a.get("text"), "candidate a")
             b_text = _clean_text(b.get("text"), "candidate b")
             a_specs = list(a.get("images") or [])
             b_specs = list(b.get("images") or [])
+            if self.backend.name == "clef":
+                check_clef_request({}, a_specs or b_specs)
             if a_text is None and not a_specs:
                 raise QuestionError("candidate a needs text, images, or both")
             if b_text is None and not b_specs:
@@ -250,6 +257,8 @@ class JudgeService:
     def _prepare_sync(self, state: Any, images: list[str] | None, questions: Any) -> Prepared:
         normalized = validate_questions(questions, max_questions=self.settings.max_questions)
         specs = list(images or [])
+        if self.backend.name == "clef":
+            check_clef_request(normalized, specs)
         if len(specs) > self.settings.max_images:
             raise QuestionError(f"at most {self.settings.max_images} images are allowed")
         ensure_state_size(state, self.settings.max_state_bytes)

@@ -52,7 +52,7 @@ def create_app(
         title="mlx-d1",
         version=__version__,
         description=(
-            "Resident decision server for LiquidAI d1. "
+            "Resident decision server for LiquidAI d1 and Cloudflare Clef 2. "
             "The request supplies the state, images, and questions. "
             "POST /v1/systemone follows the llama.cpp systemone shape."
         ),
@@ -84,10 +84,13 @@ def create_app(
     def health(request: Request) -> dict[str, Any]:
         active_backend = request.app.state.backend
         name = getattr(active_backend, "name", "unknown")
+        loaded = name == "mlx" or (name == "clef" and active_backend.loaded)
+        if name == "clef" and not loaded:
+            raise RequestError(503, "model_unavailable", "Clef 2 worker exited")
         return {
             "status": "ok",
-            "model_loaded": name == "mlx",
-            "weights_loaded": name == "mlx",
+            "model_loaded": loaded,
+            "weights_loaded": loaded,
             "backend": name,
             "model": getattr(active_backend, "model_id", request.app.state.settings.model),
             "version": __version__,
